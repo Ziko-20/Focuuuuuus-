@@ -1,5 +1,13 @@
 # FocusFlow
 
+[Open FocusFlow](https://ziko-20.github.io/Focuuuuuus-/) · [Deployment history](https://github.com/Ziko-20/Focuuuuuus-/actions/workflows/pages.yml)
+
+GitHub Pages publishes the web app automatically from main after tests pass. The workflow uses the GitHub Actions variables VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY and uploads only dist. Keep the public site URL in Supabase Auth set to https://ziko-20.github.io/Focuuuuuus-/.
+
+On iPhone, open the site in Safari, tap Share → Add to Home Screen and enable Open as Web App. Open the installed app online first and sign in there. The service worker caches the application files. Offline changes use the account cache and sync on reconnection. Reopen online if your session needs renewal. Web timer alerts require permission and the Focus screen to remain active. iOS can suspend web apps. Use the native Expo client for scheduled notifications.
+
+Run `node tests/pages.mjs` with Edge installed to check the published app in an isolated demo profile, including offline reload and the calendar.
+
 A personal planner for a Windows browser and iPhone. The original React web interface and native Expo app share a Supabase account, PostgreSQL data and offline merge logic. Start with [Windows and iPhone setup](SETUP.md).
 
 ## Quick start

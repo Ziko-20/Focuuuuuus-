@@ -1,5 +1,7 @@
 # Windows and iPhone setup
 
+The live web app is at https://ziko-20.github.io/Focuuuuuus-/ and uses the existing Focus project. For this deployment skip the migration and keep that production Site URL in Supabase Auth. The setup steps below also cover independent installations. On the original Windows checkout, publish reviewed commits using `git push personal main`. In a fresh clone of Ziko-20/Focuuuuuus- use `git push origin main`. The workflow runs tests and builds the PWA with the project path.
+
 ## 1. Install or refresh dependencies
 
 Use Windows PowerShell with Node 24 and npm 11. The repository has separate lockfiles. Both installs were already run in this workspace. For a new checkout run the following.
