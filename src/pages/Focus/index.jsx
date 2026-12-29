@@ -19,7 +19,7 @@ import { cn } from '@/utils/cn'
 
 function playSound() {
   try {
-    const audio = new Audio('/sounds/bell.mp3')
+    const audio = new Audio(import.meta.env.BASE_URL+'sounds/bell.mp3')
     audio.volume = 0.5
     audio.play().catch((e) => console.warn('Audio play failed:', e))
   } catch {
@@ -33,6 +33,16 @@ export default function Focus() {
   const { state: settings } = useSettings()
 
   const { user } = useAuth()
+  const alertKey='focus-alert:'+user.id
+  const [alerts,setAlerts]=useState(()=>localStorage.getItem(alertKey)==='on' && window.Notification?.permission==='granted')
+  async function toggleAlerts(){
+    if(!alerts && await Notification.requestPermission()!=='granted'){
+      window.alert('Enable notifications for FocusFlow in your device settings.')
+      return
+    }
+    localStorage.setItem(alertKey,alerts?'off':'on')
+    setAlerts(!alerts)
+  }
   const [completed, setCompleted] = useState(false)
   const {
     selectedTaskId,
@@ -51,6 +61,9 @@ export default function Focus() {
     (session) => {
       addSession(session)
       playSound()
+      if(alerts && Notification.permission==='granted'){
+        navigator.serviceWorker.ready.then(registration=>registration.showNotification('Focus session complete',{tag:session.id,icon:import.meta.env.BASE_URL+'icon-192.png'})).catch(console.warn)
+      }
       setCompleted(true)
     },
   )
@@ -72,6 +85,11 @@ export default function Focus() {
     <div className="max-w-lg mx-auto space-y-6 pt-4">
       <div className="text-center">
         <h1 className="text-2xl font-bold tracking-tight">Focus</h1>
+        {import.meta.env.PROD && 'Notification' in window && 'serviceWorker' in navigator && (
+          <button className="text-sm text-primary py-2" onClick={toggleAlerts} aria-pressed={alerts}>
+            {alerts?'Turn off alerts':'Enable alerts while Focus is open'}
+          </button>
+        )}
         <p className="text-sm text-muted-foreground mt-0.5">
           Deep work, distraction-free
         </p>

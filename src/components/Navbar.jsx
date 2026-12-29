@@ -49,7 +49,16 @@ export default function Navbar() {
   }
 
   return (
-    <header className="fixed top-0 left-0 right-0 z-50 glass border-b border-border/60">
+    <>
+      <nav aria-label="Quick navigation" className="fixed z-40 bottom-0 inset-x-0 bg-card border-t border-border flex md:hidden" style={{paddingBottom:'env(safe-area-inset-bottom)',top:'auto'}}>
+        {[navLinks[0],navLinks[1],{to:'/app/focus',label:'Focus',icon:Timer},navLinks[3],navLinks[2]].map(({to,label,icon:Icon,end})=>(
+          <NavLink key={to} to={to} end={end} onClick={handleNavClick} className={({isActive})=>cn('flex flex-1 flex-col items-center gap-1 py-2 text-xs',isActive?'text-primary font-semibold':'text-muted-foreground')}>
+            <Icon size={21}/>{label==='Dashboard'?'Today':label}
+          </NavLink>
+        ))}
+      </nav>
+    <header className="fixed top-0 left-0 right-0 z-50 glass border-b border-border/60" style={{paddingTop:'env(safe-area-inset-top)'}}>
+
       <div className="w-full max-w-6xl mx-auto px-4 flex h-14 items-center justify-between">
         {/* Left: Logo */}
         <NavLink
@@ -163,7 +172,7 @@ export default function Navbar() {
 
       {/* Mobile: Dropdown Menu */}
       {mobileOpen && (
-        <div className="md:hidden border-t border-border/60 bg-card animate-fade-in">
+        <div className="md:hidden max-h-[75dvh] overflow-y-auto border-t border-border/60 bg-card animate-fade-in">
           <nav className="w-full max-w-6xl mx-auto px-4 py-3 space-y-1">
             {navLinks.map(({ to, label, icon: Icon, end }) => (
               <NavLink
@@ -251,6 +260,6 @@ export default function Navbar() {
           </nav>
         </div>
       )}
-    </header>
+    </header></>
   )
 }

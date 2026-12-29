@@ -32,7 +32,7 @@ function Account({ user, children }) {
       {user && (
         <div
           role="status"
-          className="fixed bottom-1 right-2 bg-card rounded px-2 text-xs text-muted-foreground"
+          className="fixed bottom-[calc(4rem+env(safe-area-inset-bottom))] md:bottom-1 right-2 bg-card rounded px-2 text-xs text-muted-foreground"
         >
           {status}
         </div>

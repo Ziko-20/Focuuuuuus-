@@ -33,7 +33,7 @@ export default function App() {
           <HabitProvider>
             <SessionProvider>
               <NotesProvider>
-                <BrowserRouter>
+                <BrowserRouter basename={import.meta.env.BASE_URL.replace(/\/$/, '') || '/'}>
                   <Suspense fallback={<p>Loading...</p>}>
                     <Routes>
                       {/* ── Public routes ── */}

@@ -22,7 +22,7 @@ export default function Layout() {
     <div className="min-h-screen flex flex-col bg-background">
       <Navbar />
 
-      <main className="flex-1 w-full max-w-6xl mx-auto px-4 pt-20 pb-8">
+      <main className="flex-1 w-full max-w-6xl mx-auto px-4 pt-[calc(5rem+env(safe-area-inset-top))] pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-8">
         {/* Dev seed button */}
         {user.id==="demo" && <div className="flex justify-end mb-4">
           <button
