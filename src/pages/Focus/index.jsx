@@ -1,11 +1,6 @@
 import { useState } from 'react'
 import { useLocation } from 'react-router-dom'
-import {
-  Play,
-  Pause,
-  RotateCcw,
-  CheckCircle2,
-} from 'lucide-react'
+import { Play, Pause, RotateCcw, CheckCircle2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   Select,
@@ -19,69 +14,52 @@ import { useTasks } from '@/context/TaskContext'
 import { useSessions } from '@/context/SessionContext'
 import { useSettings } from '@/context/SettingsContext'
 import { useFocusTimer } from '@/hooks/useFocusTimer'
-import { generateId } from '@/utils/taskUtils'
+import { useAuth } from '@/context/AuthContext'
 import { cn } from '@/utils/cn'
 
+function playSound() {
+  try {
+    const audio = new Audio('/sounds/bell.mp3')
+    audio.volume = 0.5
+    audio.play().catch((e) => console.warn('Audio play failed:', e))
+  } catch {
+    console.warn('Audio not supported')
+  }
+}
 export default function Focus() {
   const location = useLocation()
   const { state: taskState, toggleTask } = useTasks()
   const { addSession } = useSessions()
   const { state: settings } = useSettings()
 
-  const [selectedTaskId, setSelectedTaskId] = useState(
-    location.state?.taskId || ''
-  )
-  const [sessionId] = useState(generateId())
-  const [sessionStart, setSessionStart] = useState(null)
+  const { user } = useAuth()
   const [completed, setCompleted] = useState(false)
-  const [savedSession, setSavedSession] = useState(null)
-
+  const {
+    selectedTaskId,
+    setSelectedTaskId,
+    sessionStart,
+    isRunning,
+    start: handleStart,
+    pause,
+    reset,
+    formattedTime,
+    progress,
+  } = useFocusTimer(
+    user.id,
+    settings.focusDuration * 60,
+    location.state?.taskId || '',
+    (session) => {
+      addSession(session)
+      playSound()
+      setCompleted(true)
+    },
+  )
   const pendingTasks = taskState.tasks.filter((t) => !t.completed)
   const selectedTask = taskState.tasks.find((t) => t.id === selectedTaskId)
-  const durationSec = settings.focusDuration * 60
-
-  const playSound = () => {
-    try {
-      const audio = new Audio('/sounds/bell.mp3')
-      audio.volume = 0.5
-      audio.play().catch(e => console.warn('Audio play failed:', e))
-    } catch (err) {
-      console.warn('Audio not supported')
-    }
-  }
-
-  const handleComplete = () => {
-    playSound()
-    
-    const now = Date.now()
-    const elapsed = sessionStart
-      ? Math.round((now - sessionStart) / 1000)
-      : durationSec
-    const sess = {
-      id: sessionId,
-      taskId: selectedTaskId,
-      startTime: sessionStart || now,
-      duration: elapsed,
-      completed: true,
-    }
-    addSession(sess)
-    setSavedSession(sess)
-    setCompleted(true)
-  }
-
-  const { remaining, isRunning, start, pause, reset, formattedTime, progress } =
-    useFocusTimer(durationSec, handleComplete)
-
-  const handleStart = () => {
-    if (!sessionStart) setSessionStart(Date.now())
-    start()
-  }
 
   const handleReset = () => {
     reset()
-    setSessionStart(null)
     setCompleted(false)
-    setSavedSession(null)
   }
 
   const cx = 100,
@@ -102,7 +80,7 @@ export default function Focus() {
       <div
         className={cn(
           'bg-card rounded-xl border border-border shadow-soft p-6 space-y-6',
-          isRunning && 'shadow-glow border-primary/20'
+          isRunning && 'shadow-glow border-primary/20',
         )}
       >
         {/* Task selector */}
@@ -113,7 +91,7 @@ export default function Focus() {
           <Select
             value={selectedTaskId}
             onValueChange={setSelectedTaskId}
-            disabled={isRunning}
+            disabled={!!sessionStart}
           >
             <SelectTrigger id="focus-task-select">
               <SelectValue placeholder="Select a task..." />

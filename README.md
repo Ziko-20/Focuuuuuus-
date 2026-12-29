@@ -1,227 +1,115 @@
-#  FocusFlow
+# FocusFlow
 
-FocusFlow is a modern, all-in-one productivity web application designed to help users **plan, prioritize, and execute their work efficiently**.
+A personal planner for a Windows browser and iPhone. The original React web interface and native Expo app share a Supabase account, PostgreSQL data and offline merge logic. Start with [Windows and iPhone setup](SETUP.md).
 
-It combines task management, habit tracking, focus sessions, and analytics into a single unified system — helping users stop guessing what to do next and start working with clarity.
+## Quick start
 
----
+After installing dependencies and configuring both .env files as described in SETUP.md, open two PowerShell windows.
 
-##  Overview
-
-FocusFlow is built as a **frontend-only application** that runs entirely in the browser.
-All user data is stored locally, ensuring **privacy, speed, and offline capability**.
-
-The application focuses on solving a key problem:
-
-> Users often struggle to decide what to work on next and maintain consistent productivity habits.
-
-FocusFlow provides a structured system to:
-
-* Organize tasks
-* Track habits
-* Maintain focus
-* Analyze progress
-
----
-
-##  Key Features
-
-###  Smart Task Management
-
-* Create, edit, and delete tasks
-* Set priorities and deadlines
-* Filter and search tasks
-* Track completion status
-
-###  Smart Task Recommendation
-
-* Suggests the **best task to work on**
-* Based on:
-
-  * Priority
-  * Deadline urgency
-  * User energy level
-
----
-
-### Habit Tracking
-
-* Create daily or custom habits
-* Track streaks and consistency
-* GitHub-style heatmap visualization
-* Completion statistics
-
----
-
-###  Focus Timer (Pomodoro System)
-
-* Start focused work sessions
-* Link sessions to tasks
-* Track total focus time
-* Accurate timer using real timestamps
-
----
-
-###  Analytics Dashboard
-
-* Task completion trends
-* Focus time evolution
-* Habit performance metrics
-* Visual charts and graphs
-
----
-
-###  Calendar View
-
-* Visualize task deadlines
-* Navigate tasks by date
-* Monthly/weekly overview
-
----
-
-###  Eisenhower Matrix
-
-* Automatic task categorization:
-
-  * Urgent & Important
-  * Not Urgent & Important
-  * Urgent & Not Important
-  * Not Urgent & Not Important
-
----
-
-###  Notes System
-
-* Quick capture for ideas and thoughts
-* Lightweight and fast
-
----
-
-###  Settings & Customization
-
-* Light / Dark mode
-* Focus timer configuration
-* Data import/export
-* Reset application data
-
----
-
-##  Tech Stack
-
-### Core
-
-* **React** (JavaScript)
-* **Vite**
-* **React Router**
-
-### UI & Styling
-
-* **Tailwind CSS**
-* **Radix UI**
-* **shadcn/ui style components**
-* **Lucide Icons**
-
-### Data & Visualization
-
-* **Recharts**
-* **react-calendar-heatmap**
-
-### Utilities
-
-* **date-fns**
-* **clsx & tailwind-merge**
-
----
-
-##  Architecture
-
-The application follows a **modular and scalable architecture**:
-
-### State Management
-
-* React Context + Reducer pattern
-* Separate contexts for:
-
-  * Tasks
-  * Habits
-  * Sessions
-  * Notes
-  * Settings
-  * Auth
-
-### Data Persistence
-
-* LocalStorage (no backend)
-* Custom hooks:
-
-  * `useLocalStorage`
-  * `useEnhancedReducer`
-
-### Project Structure
-
-```
-src/
-├── components/
-├── context/
-├── hooks/
-├── pages/
-├── utils/
+```powershell
+Set-Location "$HOME\Documents\focus\FocusFlow-v1.0"
+npm.cmd run dev
 ```
 
----
-
-##  Installation
-
-```bash
-git clone https://github.com/Tahaallilou/FocusFlow-v1.0.git
-cd FocusFlow-v1.0
-npm install
-npm run dev
+```powershell
+Set-Location "$HOME\Documents\focus\FocusFlow-v1.0\mobile"
+npx.cmd expo start --go --lan
 ```
 
----
+Without configuration choose the local demo on each device. Demo data stays local. Old browser data is opt-in under Settings after signing in.
 
-##  Build
+## Features and layout
 
-```bash
-npm run build
+| Path | Responsibility |
+| --- | --- |
+| src/pages, src/components | Vite, React Router, Tailwind, Radix, charts and calendar |
+| src/context, src/hooks | Account lifecycle, existing reducer actions, web timer and theme |
+| src/utils | Shared task recommendations, matrix, habit dates, streaks and consistency |
+| shared/workspace.js | Zod data contracts, import, offline cache, merge and timer math |
+| supabase/migrations | PostgreSQL schema, constraints, RLS and RPC backend |
+| mobile/app | Expo Router entry, authentication and iOS safe areas |
+| mobile/Home.tsx | Native Today, Tasks, Focus, Habits and More screens |
+| mobile/runtime.ts, mobile/useTimer.ts | SecureStore auth, notifications and durable countdown |
+| tests | PostgreSQL, merge, timer, recommendation and Edge tests |
+| public | Original artwork and focus bell |
+
+Tasks support search, status, priority, effort, energy, estimates, focus flags and deadlines. The dashboard recommends work based on urgency, energy and priority. More contains the deadline calendar, Eisenhower matrix, notes, analytics and preferences. Mobile uses a date picker and agenda, 28-day habit strips and weekly focus bars. The web has richer calendar and chart views. Break lengths are preferences. The focus timer records completed work.
+
+## Database
+
+```mermaid
+erDiagram
+    AUTH_USERS ||--o| PREFERENCES : owns
+    AUTH_USERS ||--o{ TASKS : owns
+    AUTH_USERS ||--o{ SESSIONS : owns
+    AUTH_USERS ||--o{ HABITS : owns
+    AUTH_USERS ||--o{ NOTES : owns
+    TASKS o|--o{ SESSIONS : tracks
+    HABITS ||--o{ WEEKDAYS : schedules
+    HABITS ||--o{ CHECKINS : records
+    PREFERENCES {
+        uuid owner PK,FK
+        bigint revision
+        timestamptz updated_at
+        text theme
+        int focusDuration
+        int shortBreak
+        int longBreak
+    }
+    TASKS {
+        uuid owner PK,FK
+        text id PK
+        text title
+        bigint deadline
+        int priority
+        boolean completed
+    }
+    SESSIONS {
+        uuid owner PK,FK
+        text id PK
+        text taskId FK
+        bigint startTime
+        int duration
+    }
+    HABITS {
+        uuid owner PK,FK
+        text id PK
+        text name
+        text frequency
+    }
+    WEEKDAYS {
+        uuid owner PK,FK
+        text id PK,FK
+        int day PK
+    }
+    CHECKINS {
+        uuid owner PK,FK
+        text id PK,FK
+        date day PK
+    }
+    NOTES {
+        uuid owner PK,FK
+        text id PK
+        text content
+    }
 ```
 
----
+The [migration](supabase/migrations/202612290001_focus.sql) has the full column list. IDs retain legacy text values. Timestamps use Unix milliseconds for compatibility, sessions use seconds, and check-ins use local calendar dates. Removing a task unlinks historical sessions. Statistics are derived. Supabase Auth manages passwords. Invoker functions use the caller's role and RLS. Each table scopes data by auth.uid(). The client never needs administrator credentials.
 
-##  Usage
+## Sync behavior and limits
 
-1. Create tasks with priorities and deadlines
-2. Track your habits daily
-3. Start focus sessions
-4. Follow recommendations
-5. Analyze your productivity
+- Each account has a local snapshot and last synced baseline. Web uses localStorage. Mobile uses AsyncStorage for entries and SecureStore for auth. Cached entries remain on the device after sign-out to preserve pending edits. Use a trusted OS account and device. Backups are plaintext.
+- Clients poll every 15 seconds while running, also syncing after edits and on mobile foreground. flow_load reads one consistent snapshot. flow_save applies a revision-checked transaction that replaces only the caller's rows. This favors simplicity for one personal workspace. Transfer and writes grow with total history.
+- Conflicts retry on the next poll. Separate field edits and check-in dates merge. Deletion beats a stale edit. The last successful editor of a conflicting scalar wins. Two simultaneous edits to the same note can lose one version. Export backups before bulk changes. Use one editing tab per browser.
+- Active timers and notification permissions belong to the device. Completed sessions sync. Web reconciles its timer when the Focus page is mounted. Mobile stores the target time, including across suspension. Deadline alerts use the most recent tasks seen on the phone. Web needs the app loaded to work offline. Expo Go needs a compatible runtime and may need Metro for startup.
+- The original local login is retired. Credentials are excluded from migration. The old browser keys still exist. See [setup](SETUP.md) before importing.
 
----
+## Verification
 
-##  Project Objectives
+Local checks passed with Node 24 on Windows. Web ESLint, six Node tests, Edge smoke, Vite production build, mobile TypeScript, Expo Doctor (20/20) and iOS Metro export succeeded. The browser test uses a temporary profile, local demo and mocked Supabase login. PGlite executes the real migration with test auth roles and two simulated clients. No pre-existing test suite was present. Build output included browser data age, chunk size and terminal color warnings.
 
-The goal of FocusFlow is to:
+Hosted signup, email delivery, physical iPhone behavior, real cross-device sync, offline cold starts, notification delivery, and EAS signing still require external setup and device verification. No deployment has been performed.
 
-* Reduce decision fatigue
-* Improve focus and execution
-* Encourage habit consistency
-* Provide meaningful productivity insights
+## Project history and rights
 
----
-
-##  Limitations
-
-* No backend (data stored locally)
-* No real authentication system
-* Data is tied to the browser
-
----
-
-##  Future Improvements
-
-* Backend integration (Node.js / database)
-* Real authentication system
-* Cloud sync
-* Mobile version
-* Notifications system
+Based on [Tahaallilou/FocusFlow-v1.0](https://github.com/Tahaallilou/FocusFlow-v1.0). The original repository had no explicit license file. Verify permissions for code and assets before distributing. The [initial audit](PROJECT_ANALYSIS.md), [checklist](TASKS.md) and [change inventory](CHANGES.md) document the work.

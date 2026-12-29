@@ -1,13 +1,7 @@
-import { createContext, useContext, useEffect } from 'react'
+import { createContext, useContext } from 'react'
 import { generateId } from '../utils/taskUtils'
-import { useEnhancedReducer } from '../hooks/useEnhancedReducer'
 
-const STORAGE_KEY = 'productivity_tasks'
-
-/** @type {import('../types').Task[]} */
-const initialState = {
-  tasks: JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'),
-}
+import { useSlice } from './store'
 
 function taskReducer(state, action) {
   switch (action.type) {
@@ -58,11 +52,7 @@ function taskReducer(state, action) {
 const TaskContext = createContext(null)
 
 export function TaskProvider({ children }) {
-  const [state, dispatch] = useEnhancedReducer(taskReducer, initialState, 'tasks')
-
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state.tasks))
-  }, [state.tasks])
+  const [state, dispatch] = useSlice('tasks', taskReducer)
 
   const actions = {
     addTask: (task) => dispatch({ type: 'ADD_TASK', payload: task }),

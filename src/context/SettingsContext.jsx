@@ -1,18 +1,7 @@
-import { createContext, useContext, useReducer, useEffect } from 'react'
+import { createContext, useContext, useEffect } from 'react'
 
-const STORAGE_KEY = 'productivity_settings'
-
-const defaultSettings = {
-  focusDuration: 25,
-  theme: 'light',
-  shortBreak: 5,
-  longBreak: 15,
-}
-
-const initialState = {
-  ...defaultSettings,
-  ...JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'),
-}
+import { useSlice } from './store'
+import {defaults as defaultSettings} from '../../shared/workspace'
 
 function settingsReducer(state, action) {
   switch (action.type) {
@@ -28,11 +17,7 @@ function settingsReducer(state, action) {
 const SettingsContext = createContext(null)
 
 export function SettingsProvider({ children }) {
-  const [state, dispatch] = useReducer(settingsReducer, initialState)
-
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state))
-  }, [state])
+  const [state, dispatch] = useSlice('settings', settingsReducer)
 
   // Apply theme to html element
   useEffect(() => {

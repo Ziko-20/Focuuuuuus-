@@ -5,7 +5,7 @@ import { useAuth } from '@/context/AuthContext'
 import '../Landing/landing.css'
 
 export default function Login() {
-  const { login } = useAuth()
+  const { login, demo } = useAuth()
   const navigate = useNavigate()
 
   const [email, setEmail] = useState('')
@@ -21,7 +21,7 @@ export default function Login() {
     // Tiny artificial delay for UX
     await new Promise((r) => setTimeout(r, 400))
 
-    const result = login(email, password)
+    const result = await login(email, password)
 
     if (result.success) {
       navigate('/app')
@@ -35,12 +35,8 @@ export default function Login() {
   const handleDemo = async () => {
     setError('')
     setLoading(true)
-    setEmail('taha@focusflow.app')
-    setPassword('demo123')
-    await new Promise((r) => setTimeout(r, 300))
-    const result = login('taha@focusflow.app', 'demo123')
-    if (result.success) navigate('/app')
-    setLoading(false)
+    demo()
+    navigate('/app')
   }
 
   return (
@@ -150,7 +146,7 @@ export default function Login() {
               id="demo-login-btn"
             >
               <Zap size={14} />
-              Continue with demo account
+              Continue with local demo
             </button>
 
             

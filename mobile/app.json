@@ -1,0 +1,15 @@
+{
+  "expo": {
+    "name": "FocusFlow",
+    "slug": "focusflow",
+    "scheme": "focusflow",
+    "version": "1.0.0",
+    "ios": {
+      "bundleIdentifier": "com.zakaria.focusflow"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-notifications"
+    ]
+  }
+}

@@ -5,7 +5,7 @@ let devTools = null
 const globalState = {}
 
 if (
-  process.env.NODE_ENV !== 'production' &&
+  import.meta.env.DEV &&
   typeof window !== 'undefined' &&
   window.__REDUX_DEVTOOLS_EXTENSION__
 ) {
@@ -21,11 +21,6 @@ if (
 export function useEnhancedReducer(reducer, initialState, sliceName) {
   const [state, dispatch] = useReducer(reducer, initialState)
   const isInitialized = useRef(false)
-
-  // Sync initial state
-  if (!isInitialized.current) {
-    globalState[sliceName] = initialState
-  }
 
   useEffect(() => {
     if (!devTools) return

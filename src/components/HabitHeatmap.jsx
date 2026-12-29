@@ -1,3 +1,4 @@
+import {localDay} from '@/utils/habitUtils'
 /**
  * HabitHeatmap — GitHub-style contribution heatmap for habits.
  * Shows daily habit completion count over the last 13 weeks.
@@ -22,7 +23,7 @@ function buildHeatmapData(habits, days = 91) {
   return Array.from({ length: days }, (_, i) => {
     const d = new Date(now)
     d.setDate(d.getDate() - (days - 1 - i))
-    const key = d.toISOString().split('T')[0]
+    const key = localDay(d)
     return { date: key, count: counts[key] || 0 }
   })
 }

@@ -1,12 +1,7 @@
-import { createContext, useContext, useEffect } from 'react'
+import { createContext, useContext } from 'react'
 import { generateId } from '../utils/taskUtils'
-import { useEnhancedReducer } from '../hooks/useEnhancedReducer'
 
-const STORAGE_KEY = 'productivity_sessions'
-
-const initialState = {
-  sessions: JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'),
-}
+import { useSlice } from './store'
 
 function sessionReducer(state, action) {
   switch (action.type) {
@@ -43,11 +38,7 @@ function sessionReducer(state, action) {
 const SessionContext = createContext(null)
 
 export function SessionProvider({ children }) {
-  const [state, dispatch] = useEnhancedReducer(sessionReducer, initialState, 'sessions')
-
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state.sessions))
-  }, [state.sessions])
+  const [state, dispatch] = useSlice('sessions', sessionReducer)
 
   const actions = {
     addSession: (session) => dispatch({ type: 'ADD_SESSION', payload: session }),

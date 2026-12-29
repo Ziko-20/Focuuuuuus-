@@ -1,9 +1,10 @@
-import { useState, useEffect } from 'react'
+import {localDay} from '../utils/habitUtils'
+import { useState } from 'react'
 import {
   Dialog,
   DialogContent,
   DialogHeader,
-  DialogTitle,
+  DialogTitle, DialogDescription,
   DialogFooter,
 } from '@/components/ui/dialog'
 import { Button } from '@/components/ui/button'
@@ -30,20 +31,14 @@ const defaultForm = {
 }
 
 export default function TaskFormModal({ open, onClose, onSave, task }) {
-  const [form, setForm] = useState(defaultForm)
+  if (!open) return null
+  return <TaskEditor key={task?.id} {...{open,onClose,onSave,task}} />
+}
 
-  useEffect(() => {
-    if (task) {
-      setForm({
-        ...task,
-        deadline: task.deadline
-          ? new Date(task.deadline).toISOString().split('T')[0]
-          : '',
-      })
-    } else {
-      setForm(defaultForm)
-    }
-  }, [task, open])
+function TaskEditor({open,onClose,onSave,task}) {
+  const [form,setForm] = useState(() => task ? {
+    ...task, deadline: task.deadline ? localDay(new Date(task.deadline)) : ''
+  } : defaultForm)
 
   const set = (key, value) => setForm((f) => ({ ...f, [key]: value }))
 
@@ -52,7 +47,7 @@ export default function TaskFormModal({ open, onClose, onSave, task }) {
     if (!form.title.trim()) return
     const data = {
       ...form,
-      deadline: form.deadline ? new Date(form.deadline).getTime() : null,
+      deadline: task?.deadline && localDay(new Date(task.deadline)) === form.deadline ? task.deadline : form.deadline ? new Date(form.deadline+'T23:59').getTime() : null,
       difficulty: Number(form.difficulty),
       priority: Number(form.priority),
       estimatedTime: Number(form.estimatedTime),
@@ -65,7 +60,7 @@ export default function TaskFormModal({ open, onClose, onSave, task }) {
     <Dialog open={open} onOpenChange={(v) => !v && onClose()}>
       <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle>{task ? 'Edit Task' : 'New Task'}</DialogTitle>
+          <DialogTitle>{task ? 'Edit Task' : 'New Task'}</DialogTitle><DialogDescription className="sr-only">Enter a title, deadline and focus requirements.</DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4 mt-2">

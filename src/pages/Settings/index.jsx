@@ -1,3 +1,5 @@
+import { useStore } from '../../context/store'
+import { empty, importBackup } from '../../../shared/workspace'
 import { useState } from 'react'
 import { Moon, Sun, RotateCcw, Save } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -7,6 +9,15 @@ import { useSettings } from '@/context/SettingsContext'
 import { cn } from '@/utils/cn'
 
 export default function Settings() {
+  const { state } = useSettings()
+  return (
+    <SettingsForm
+      key={[state.focusDuration, state.shortBreak, state.longBreak].join()}
+    />
+  )
+}
+function SettingsForm() {
+  const store = useStore()
   const { state, updateSettings, resetSettings } = useSettings()
   const [focusDuration, setFocusDuration] = useState(state.focusDuration)
   const [shortBreak, setShortBreak] = useState(state.shortBreak || 5)
@@ -28,13 +39,9 @@ export default function Settings() {
     reader.onload = (event) => {
       try {
         const data = JSON.parse(event.target.result)
-        if (data.tasks) localStorage.setItem('productivity_tasks', JSON.stringify(data.tasks))
-        if (data.habits) localStorage.setItem('productivity_habits', JSON.stringify(data.habits))
-        if (data.notes) localStorage.setItem('productivity_notes', JSON.stringify(data.notes))
-        if (data.sessions) localStorage.setItem('productivity_sessions', JSON.stringify(data.sessions))
-        alert('Data imported successfully! Reloading...')
-        window.location.reload()
-      } catch (err) {
+        store.change((current) => importBackup(current, data))
+        alert('Imported. Existing IDs were kept.')
+      } catch {
         alert('Invalid backup file format.')
       }
     }
@@ -62,7 +69,7 @@ export default function Settings() {
                 'flex items-center gap-1.5 px-4 py-2 text-sm font-medium transition-colors duration-200',
                 state.theme === 'light'
                   ? 'bg-primary text-primary-foreground'
-                  : 'text-muted-foreground hover:bg-accent'
+                  : 'text-muted-foreground hover:bg-accent',
               )}
               id="theme-light-btn"
             >
@@ -75,7 +82,7 @@ export default function Settings() {
                 'flex items-center gap-1.5 px-4 py-2 text-sm font-medium transition-colors duration-200',
                 state.theme === 'dark'
                   ? 'bg-primary text-primary-foreground'
-                  : 'text-muted-foreground hover:bg-accent'
+                  : 'text-muted-foreground hover:bg-accent',
               )}
               id="theme-dark-btn"
             >
@@ -113,7 +120,17 @@ export default function Settings() {
                 onChange={(e) => setShortBreak(e.target.value)}
               />
             </div>
-            
+
+            <label>
+              Long break (min)
+              <Input
+                type="number"
+                min={1}
+                max={120}
+                value={longBreak}
+                onChange={(e) => setLongBreak(e.target.value)}
+              />
+            </label>
           </div>
           <div className="flex flex-wrap gap-3">
             <Button type="submit" id="settings-save-btn">
@@ -123,7 +140,12 @@ export default function Settings() {
             <Button
               type="button"
               variant="outline"
-              onClick={resetSettings}
+              onClick={() => {
+                resetSettings()
+                setFocusDuration(25)
+                setShortBreak(5)
+                setLongBreak(15)
+              }}
               id="settings-reset-btn"
             >
               <RotateCcw className="w-3.5 h-3.5 mr-1.5" strokeWidth={1.75} />
@@ -137,14 +159,43 @@ export default function Settings() {
       <div className="bg-card rounded-xl border border-border shadow-soft p-4 space-y-3">
         <h3 className="text-sm font-semibold">Data</h3>
         <p className="text-sm text-muted-foreground">
-          All data is stored locally in browser.
+          Backups include settings. Import keeps existing records with matching
+          IDs and applies imported settings.
         </p>
-        <input 
-          type="file" 
-          accept=".json" 
-          id="import-data-input" 
-          className="hidden" 
-          onChange={handleImport} 
+        <Button
+          variant="outline"
+          onClick={() => {
+            if (
+              !confirm(
+                'Old browser data may include entries from other people. Import into this workspace?',
+              )
+            )
+              return
+            try {
+              const backup = Object.fromEntries(
+                Object.keys(empty).map((k) => [
+                  k,
+                  JSON.parse(
+                    localStorage.getItem('productivity_' + k) || 'null',
+                  ),
+                ]),
+              )
+              if (!Object.values(backup).some(Boolean)) throw Error()
+              store.change((current) => importBackup(current, backup))
+              alert('Imported browser data.')
+            } catch {
+              alert('Missing or invalid browser data.')
+            }
+          }}
+        >
+          Import legacy browser data
+        </Button>
+        <input
+          type="file"
+          accept=".json"
+          id="import-data-input"
+          className="hidden"
+          onChange={handleImport}
         />
         <div className="flex flex-wrap gap-3">
           <Button
@@ -159,20 +210,7 @@ export default function Settings() {
             variant="outline"
             size="sm"
             onClick={() => {
-              const data = {
-                tasks: JSON.parse(
-                  localStorage.getItem('productivity_tasks') || '[]'
-                ),
-                habits: JSON.parse(
-                  localStorage.getItem('productivity_habits') || '[]'
-                ),
-                notes: JSON.parse(
-                  localStorage.getItem('productivity_notes') || '[]'
-                ),
-                sessions: JSON.parse(
-                  localStorage.getItem('productivity_sessions') || '[]'
-                ),
-              }
+              const data = store.read()
               const blob = new Blob([JSON.stringify(data, null, 2)], {
                 type: 'application/json',
               })
@@ -193,17 +231,10 @@ export default function Settings() {
             onClick={() => {
               if (
                 confirm(
-                  'This will delete ALL your data permanently. Are you sure?'
+                  'This will delete ALL your data permanently. Are you sure?',
                 )
               ) {
-                ;[
-                  'productivity_tasks',
-                  'productivity_habits',
-                  'productivity_notes',
-                  'productivity_sessions',
-                  'productivity_settings',
-                ].forEach((k) => localStorage.removeItem(k))
-                window.location.reload()
+                store.change(() => empty)
               }
             }}
             id="clear-data-btn"

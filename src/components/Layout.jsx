@@ -1,16 +1,21 @@
+import {useAuth} from '../context/AuthContext'
+import {useStore} from '../context/store'
+import {importBackup} from '../../shared/workspace'
 import { useState } from 'react'
 import { Outlet } from 'react-router-dom'
 import { DatabaseZap, Check } from 'lucide-react'
 import Navbar from './Navbar'
-import { seedLocalStorage } from '@/utils/seedData'
+import { demoData } from '@/utils/seedData'
 
 export default function Layout() {
   const [seeded, setSeeded] = useState(false)
 
+  const {user}=useAuth()
+  const store=useStore()
   const handleSeed = () => {
-    seedLocalStorage()
+    store.change(d=>importBackup(d,demoData()))
     setSeeded(true)
-    setTimeout(() => window.location.reload(), 500)
+    setTimeout(() => setSeeded(false), 500)
   }
 
   return (
@@ -19,7 +24,7 @@ export default function Layout() {
 
       <main className="flex-1 w-full max-w-6xl mx-auto px-4 pt-20 pb-8">
         {/* Dev seed button */}
-        <div className="flex justify-end mb-4">
+        {user.id==="demo" && <div className="flex justify-end mb-4">
           <button
             onClick={handleSeed}
             title="Load demo data to test the app"
@@ -33,7 +38,7 @@ export default function Layout() {
             {seeded ? (
               <>
                 <Check className="w-3.5 h-3.5" strokeWidth={2} />
-                Done — Reloading
+                Loaded
               </>
             ) : (
               <>
@@ -42,7 +47,7 @@ export default function Layout() {
               </>
             )}
           </button>
-        </div>
+        </div>}
 
         <div className="animate-fade-in">
           <Outlet />

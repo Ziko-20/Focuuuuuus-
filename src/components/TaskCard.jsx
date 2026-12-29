@@ -31,7 +31,7 @@ export default function TaskCard({
 }) {
   const navigate = useNavigate()
   const deadlineText = formatDeadline(task.deadline)
-  const isOverdue = task.deadline && task.deadline < Date.now() && !task.completed
+  const isOverdue = deadlineText === 'Overdue' && !task.completed
 
   return (
     <div

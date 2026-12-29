@@ -30,13 +30,10 @@ export default function CalendarPage() {
   const { state } = useTasks()
   const [date, setDate] = useState(new Date())
   const isMobile = useIsMobile()
-  const [view, setView] = useState(() => (window.innerWidth < 640 ? 'day' : 'month'))
-
-  // Update view when screen size changes
-  useEffect(() => {
-    if (isMobile && view === 'month') setView('day')
-    if (!isMobile && view === 'day') setView('month')
-  }, [isMobile]) // eslint-disable-line react-hooks/exhaustive-deps
+  const [views,setViews]=useState({mobile:'day',desktop:'month'})
+  const mode=isMobile?'mobile':'desktop'
+  const view=views[mode]
+  const setView=value=>setViews(prev=>({...prev,[mode]:value}))
 
   const events = useMemo(() => {
     return state.tasks

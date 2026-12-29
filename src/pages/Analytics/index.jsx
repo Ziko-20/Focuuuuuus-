@@ -1,3 +1,4 @@
+import {localDay} from '@/utils/habitUtils'
 import { useMemo } from 'react'
 import {
   ResponsiveContainer,
@@ -45,7 +46,7 @@ function getLast4Weeks() {
       dateStrs: Array.from({ length: 7 }, (_, d) => {
         const day = new Date(ws)
         day.setDate(day.getDate() + d)
-        return day.toISOString().split('T')[0]
+        return localDay(day)
       }),
     }
   })

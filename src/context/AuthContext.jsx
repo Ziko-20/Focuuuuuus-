@@ -1,78 +1,118 @@
-import { createContext, useContext, useState, useEffect, useCallback } from 'react'
-
-const AUTH_KEY = 'focusflow_auth'
-
+import {
+  createContext,
+  useContext,
+  useState,
+  useEffect,
+  useSyncExternalStore,
+} from 'react'
+import { createClient } from '@supabase/supabase-js'
+import { workspace } from '../../shared/workspace'
+import { Store } from './store'
+const url = import.meta.env.VITE_SUPABASE_URL
+const key = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
+const client = url && key ? createClient(url, key) : null
+const demoUser = { id: 'demo', name: 'Demo' }
 const AuthContext = createContext(null)
+export const useAuth = () => useContext(AuthContext)
 
-/**
- * Simple localStorage-based auth for demo purposes.
- * Stores user info + isAuthenticated flag.
- */
-export function AuthProvider({ children }) {
-  const [user, setUser] = useState(() => {
-    try {
-      const stored = localStorage.getItem(AUTH_KEY)
-      return stored ? JSON.parse(stored) : null
-    } catch {
-      return null
-    }
-  })
-
-  const isAuthenticated = !!user
-
-  useEffect(() => {
-    if (user) {
-      localStorage.setItem(AUTH_KEY, JSON.stringify(user))
-    } else {
-      localStorage.removeItem(AUTH_KEY)
-    }
-  }, [user])
-
-  const login = useCallback((email, password) => {
-    // Check if there's a registered user
-    const registered = JSON.parse(localStorage.getItem('focusflow_users') || '[]')
-    const found = registered.find(
-      (u) => u.email.toLowerCase() === email.toLowerCase() && u.password === password
-    )
-    if (found) {
-      setUser({ email: found.email, name: found.name })
-      return { success: true }
-    }
-    // Default demo user
-    if (email === 'taha@focusflow.app' && password === 'demo123') {
-      setUser({ email, name: 'Taha' })
-      return { success: true }
-    }
-    return { success: false, error: 'Invalid email or password' }
-  }, [])
-
-  const register = useCallback((name, email, password) => {
-    const registered = JSON.parse(localStorage.getItem('focusflow_users') || '[]')
-    const exists = registered.some(
-      (u) => u.email.toLowerCase() === email.toLowerCase()
-    )
-    if (exists) {
-      return { success: false, error: 'An account with this email already exists' }
-    }
-    registered.push({ name, email, password })
-    localStorage.setItem('focusflow_users', JSON.stringify(registered))
-    setUser({ email, name })
-    return { success: true }
-  }, [])
-
-  const logout = useCallback(() => {
-    setUser(null)
-  }, [])
-
+function Account({ user, children }) {
+  const [store] = useState(() =>
+    workspace(
+      user?.email ? client : null,
+      user?.id,
+      localStorage,
+      user ? localStorage.getItem('flow-v2:' + user.id) : null,
+    ),
+  )
+  useEffect(() => store.start(), [store])
+  const status = useSyncExternalStore(store.subscribe, store.status)
   return (
-    <AuthContext.Provider value={{ user, isAuthenticated, login, register, logout }}>
+    <Store.Provider value={store}>
       {children}
-    </AuthContext.Provider>
+      {user && (
+        <div
+          role="status"
+          className="fixed bottom-1 right-2 bg-card rounded px-2 text-xs text-muted-foreground"
+        >
+          {status}
+        </div>
+      )}
+    </Store.Provider>
   )
 }
-
-export function useAuth() {
-  const ctx = useContext(AuthContext)
-  if (!ctx) throw new Error('useAuth must be used within AuthProvider')
-  return ctx
+export function AuthProvider({ children }) {
+  const [user, setUser] = useState(
+    client ? undefined : sessionStorage.getItem('flow-demo') ? demoUser : null,
+  )
+  useEffect(() => {
+    if (!client) return
+    const sub = client.auth.onAuthStateChange((_, session) => {
+      const u = session?.user
+      setUser(
+        u
+          ? {
+              id: u.id,
+              email: u.email,
+              name:
+                typeof u.user_metadata?.name === 'string'
+                  ? u.user_metadata.name
+                  : u.email,
+            }
+          : sessionStorage.getItem('flow-demo')
+            ? demoUser
+            : null,
+      )
+    })
+    return () => sub.data.subscription.unsubscribe()
+  }, [])
+  async function auth(email, password, name) {
+    if (!client)
+      return { error: 'Configure Supabase in .env or use the local demo.' }
+    try {
+      const credentials = { email: email.trim(), password }
+      const { data, error } = name
+        ? await client.auth.signUp({
+            ...credentials,
+            options: { data: { name } },
+          })
+        : await client.auth.signInWithPassword(credentials)
+      if (error) return { error: error.message }
+      sessionStorage.removeItem('flow-demo')
+      if (!data.session)
+        return {
+          error: 'Check your email to confirm your account, then sign in.',
+        }
+      return { success: true }
+    } catch {
+      return { error: 'Unable to connect. Try again.' }
+    }
+  }
+  const logout = async () => {
+    sessionStorage.removeItem('flow-demo')
+    if (user.email) {
+      const { error } = await client.auth.signOut({ scope: 'local' })
+      if (error) return alert(error.message)
+    }
+    setUser(null)
+  }
+  if (user === undefined) return <p>Loading FocusFlow...</p>
+  return (
+    <AuthContext.Provider
+      value={{
+        user,
+        isAuthenticated: !!user,
+        login: auth,
+        register: (name, email, password) => auth(email, password, name),
+        logout,
+        demo: () => {
+          sessionStorage.setItem('flow-demo', '1')
+          setUser(demoUser)
+        },
+      }}
+    >
+      <Account key={user?.id || 'guest'} user={user}>
+        {children}
+      </Account>
+    </AuthContext.Provider>
+  )
 }

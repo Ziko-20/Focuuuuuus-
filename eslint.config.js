@@ -5,7 +5,7 @@ import reactRefresh from 'eslint-plugin-react-refresh'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  globalIgnores(['dist']),
+  globalIgnores(['dist', 'mobile/dist/**', 'mobile/.expo/**']),
   {
     files: ['**/*.{js,jsx}'],
     extends: [
@@ -23,7 +23,24 @@ export default defineConfig([
       },
     },
     rules: {
-      'no-unused-vars': ['error', { varsIgnorePattern: '^[A-Z_]' }],
+      'react-refresh/only-export-components': [
+        'error',
+        {
+          allowExportNames: [
+            'buttonVariants',
+            'useTasks',
+            'useHabits',
+            'useNotes',
+            'useSessions',
+            'useSettings',
+            'useAuth',
+          ],
+        },
+      ],
+      'no-unused-vars': [
+        'error',
+        { argsIgnorePattern: '^Icon$', varsIgnorePattern: '^[A-Z_]' },
+      ],
     },
   },
 ])

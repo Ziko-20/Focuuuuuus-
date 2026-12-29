@@ -15,7 +15,7 @@ const todayStr = dateStr(0)
 
 const lastNDays = (n) => Array.from({ length: n }, (_, i) => dateStr(-(n - 1 - i)))
 
-export function seedLocalStorage() {
+export function demoData() {
   // ── TASKS ────────────────────────────────────────────────────────────────
   const tasks = [
     // OVERDUE
@@ -247,19 +247,5 @@ export function seedLocalStorage() {
   ]
 
   // ── SETTINGS ─────────────────────────────────────────────────────────────
-  const settings = {
-    focusDuration: 25,
-    shortBreak: 5,
-    longBreak: 15,
-    theme: 'dark',
-  }
-
-  // ── WRITE TO LOCALSTORAGE ────────────────────────────────────────────────
-  localStorage.setItem('productivity_tasks', JSON.stringify(tasks))
-  localStorage.setItem('productivity_habits', JSON.stringify(habits))
-  localStorage.setItem('productivity_sessions', JSON.stringify(sessions))
-  localStorage.setItem('productivity_notes', JSON.stringify(notes))
-  localStorage.setItem('productivity_settings', JSON.stringify(settings))
-
-  return { tasks, habits, sessions, notes }
+  return {tasks, habits, notes, sessions}
 }

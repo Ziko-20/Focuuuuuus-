@@ -37,7 +37,7 @@ export default function Register() {
     setLoading(true)
     await new Promise((r) => setTimeout(r, 500))
 
-    const result = register(form.name.trim(), form.email.trim(), form.password)
+    const result = await register(form.name.trim(), form.email.trim(), form.password)
 
     if (result.success) {
       navigate('/app')

@@ -1,12 +1,7 @@
-import { createContext, useContext, useEffect } from 'react'
+import { createContext, useContext } from 'react'
 import { generateId } from '../utils/taskUtils'
-import { useEnhancedReducer } from '../hooks/useEnhancedReducer'
 
-const STORAGE_KEY = 'productivity_notes'
-
-const initialState = {
-  notes: JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'),
-}
+import { useSlice } from './store'
 
 function notesReducer(state, action) {
   switch (action.type) {
@@ -41,11 +36,7 @@ function notesReducer(state, action) {
 const NotesContext = createContext(null)
 
 export function NotesProvider({ children }) {
-  const [state, dispatch] = useEnhancedReducer(notesReducer, initialState, 'notes')
-
-  useEffect(() => {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state.notes))
-  }, [state.notes])
+  const [state, dispatch] = useSlice('notes', notesReducer)
 
   const actions = {
     addNote: (note) => dispatch({ type: 'ADD_NOTE', payload: note }),

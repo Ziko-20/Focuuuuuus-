@@ -30,9 +30,6 @@ const navLinks = [
   { to: '/app/notes',    label: 'Notes',     icon: StickyNote },
 ]
 
-const secondaryLinks = [
-  { to: '/app/focus', label: 'Focus', icon: Timer },
-]
 
 export default function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false)

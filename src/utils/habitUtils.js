@@ -4,7 +4,7 @@
  */
 export function getTodayString() {
   const d = new Date()
-  return d.toISOString().split('T')[0]
+  return localDay(d)
 }
 
 /**
@@ -52,7 +52,7 @@ export function getHabitStreak(habit) {
   current.setHours(0, 0, 0, 0)
 
   for (const dateStr of sorted) {
-    const d = new Date(dateStr)
+    const d = new Date(dateStr+'T00:00')
     d.setHours(0, 0, 0, 0)
     const diff = Math.round((current - d) / (1000 * 60 * 60 * 24))
 
@@ -78,12 +78,12 @@ export function getCompletionRate(habit, days = 7) {
   for (let i = 0; i < days; i++) {
     const d = new Date()
     d.setDate(d.getDate() - i)
-    dates.push(d.toISOString().split('T')[0])
+    dates.push(localDay(d))
   }
 
   const scheduled = dates.filter((date) => {
     if (habit.frequency === 'daily') return true
-    const dow = new Date(date).getDay()
+    const dow = new Date(date+'T00:00').getDay()
     return habit.days.includes(dow)
   })
 
@@ -96,3 +96,5 @@ export function getCompletionRate(habit, days = 7) {
  * Day labels.
  */
 export const DAY_LABELS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+
+export function localDay(d){return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
